@@ -27,7 +27,10 @@ describe("installCliOnGithubActionRunner", () => {
 
 		await installCliOnGithubActionRunner();
 
-		expect(newCliInstaller).toHaveBeenCalledWith(ReleaseChannel.latest);
+		expect(newCliInstaller).toHaveBeenCalledWith(
+			ReleaseChannel.latest,
+			undefined,
+		);
 	});
 
 	it("should defaults to `latest` when undefined is passed", async () => {
@@ -39,7 +42,10 @@ describe("installCliOnGithubActionRunner", () => {
 
 		await installCliOnGithubActionRunner(undefined);
 
-		expect(newCliInstaller).toHaveBeenCalledWith(ReleaseChannel.latest);
+		expect(newCliInstaller).toHaveBeenCalledWith(
+			ReleaseChannel.latest,
+			undefined,
+		);
 	});
 
 	it("should set provided explicit version", async () => {
@@ -52,12 +58,17 @@ describe("installCliOnGithubActionRunner", () => {
 
 		await installCliOnGithubActionRunner(providedVersion);
 
-		expect(newCliInstaller).toHaveBeenCalledWith(providedVersion);
+		expect(newCliInstaller).toHaveBeenCalledWith(providedVersion, undefined);
 	});
 
 	it("should set version provided as job input", async () => {
 		const providedVersion = "3.0.0";
-		jest.spyOn(core, "getInput").mockReturnValue(providedVersion);
+		jest.spyOn(core, "getInput").mockImplementation((name: string) => {
+			if (name === "version") {
+				return providedVersion;
+			}
+			return "";
+		});
 		jest.spyOn(VersionResolver.prototype, "resolve").mockResolvedValue();
 		jest
 			.spyOn(VersionResolver.prototype, "get")
@@ -65,12 +76,17 @@ describe("installCliOnGithubActionRunner", () => {
 
 		await installCliOnGithubActionRunner();
 
-		expect(newCliInstaller).toHaveBeenCalledWith(providedVersion);
+		expect(newCliInstaller).toHaveBeenCalledWith(providedVersion, undefined);
 	});
 
 	it("should throw error for invalid version", async () => {
 		const providedVersion = "invalid";
-		jest.spyOn(core, "getInput").mockReturnValue(providedVersion);
+		jest.spyOn(core, "getInput").mockImplementation((name: string) => {
+			if (name === "version") {
+				return providedVersion;
+			}
+			return "";
+		});
 		jest.spyOn(VersionResolver.prototype, "resolve").mockResolvedValue();
 		jest
 			.spyOn(VersionResolver.prototype, "get")

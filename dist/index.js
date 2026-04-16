@@ -34511,13 +34511,15 @@ const cliUrlBuilder = {
     darwin: (version) => `https://cache.agilebits.com/dist/1P/op2/pkg/${version}/op_apple_universal_${version}.pkg`,
     win32: (version, arch) => `https://cache.agilebits.com/dist/1P/op2/pkg/${version}/op_windows_${arch}_${version}.zip`,
 };
+/** Handles downloading and installing the 1Password CLI binary. */
 class CliInstaller {
     version;
     arch;
-    constructor(version) {
+    constructor(version, archOverride) {
         this.version = version;
-        this.arch = this.getArch();
+        this.arch = this.resolveArch(archOverride);
     }
+    /** Downloads and extracts the CLI from the given URL, then adds it to PATH. */
     async install(url) {
         console.info(`Downloading 1Password CLI from: ${url}`);
         const downloadPath = await downloadTool(url);
@@ -34526,10 +34528,17 @@ class CliInstaller {
         addPath(extractedPath);
         info("1Password CLI installed");
     }
-    getArch() {
+    resolveArch(archOverride) {
+        if (archOverride) {
+            const mapped = archMap[archOverride];
+            if (!mapped) {
+                throw new Error(`Unsupported architecture: ${archOverride}`);
+            }
+            return mapped;
+        }
         const arch = archMap[external_os_default().arch()];
         if (!arch) {
-            throw new Error("Unsupported architecture");
+            throw new Error(`Unsupported architecture: ${external_os_default().arch()}`);
         }
         return arch;
     }
@@ -34688,7 +34697,7 @@ class MacOsInstaller extends CliInstaller {
     /** Downloads, verifies, and installs the CLI for the configured version. */
     async installCli() {
         const urlBuilder = cliUrlBuilder[this.platform];
-        await this.install(urlBuilder(this.version));
+        await this.install(urlBuilder(this.version, this.arch));
     }
     // @actions/tool-cache package does not support .pkg files, so we need to handle the installation manually.
     /** Downloads the pkg, verifies its signature, expands it, then adds the CLI to PATH. */
@@ -34797,18 +34806,19 @@ class WindowsInstaller extends CliInstaller {
 
 
 
-const newCliInstaller = (version) => {
+const installerFactory = {
+    linux: LinuxInstaller,
+    darwin: MacOsInstaller,
+    win32: WindowsInstaller,
+};
+/** Creates a platform-specific CLI installer. */
+const newCliInstaller = (version, archOverride) => {
     const platform = external_os_default().platform();
-    switch (platform) {
-        case "linux":
-            return new LinuxInstaller(version);
-        case "darwin":
-            return new MacOsInstaller(version);
-        case "win32":
-            return new WindowsInstaller(version);
-        default:
-            throw new Error(`Unsupported platform: ${platform}`);
+    const InstallerClass = installerFactory[platform];
+    if (!InstallerClass) {
+        throw new Error(`Unsupported platform: ${platform}`);
     }
+    return new InstallerClass(version, archOverride);
 };
 
 ;// CONCATENATED MODULE: ./src/op-cli-installer/github-action/cli-installer/index.ts
@@ -34819,12 +34829,13 @@ const newCliInstaller = (version) => {
 
 
 // Installs the 1Password CLI on a GitHub Action runner.
-const installCliOnGithubActionRunner = async (version) => {
-    // Get the version from parameter, if not passed - from the job input. Defaults to latest if no version is provided
-    const providedVersion = version || getInput("version") || ReleaseChannel.latest;
+/** Installs the 1Password CLI on a GitHub Action runner. */
+const installCliOnGithubActionRunner = async (version, archOverride) => {
+    const providedVersion = (version ?? getInput("version")) || ReleaseChannel.latest;
+    const providedArch = (archOverride ?? getInput("arch")) || undefined;
     const versionResolver = new VersionResolver(providedVersion);
     await versionResolver.resolve();
-    const installer = newCliInstaller(versionResolver.get());
+    const installer = newCliInstaller(versionResolver.get(), providedArch);
     await installer.installCli();
 };
 

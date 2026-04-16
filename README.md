@@ -41,6 +41,22 @@ To install a specific version of the 1Password CLI:
     version: 2.31.1
 ```
 
+To override the CPU architecture (e.g. use x64 binary on a Windows ARM64 runner):
+
+```yaml
+- name: Install 1Password CLI
+  uses: 1password/install-cli-action@v3
+  with:
+    arch: x64
+```
+
+### Inputs
+
+| Name      | Description                                                             | Default       |
+| --------- | ----------------------------------------------------------------------- | ------------- |
+| `version` | Specify which 1Password CLI version to install.                         | `latest`      |
+| `arch`    | Override the CPU architecture for the CLI binary (e.g. `x64`, `arm64`). | Auto-detected |
+
 ## ⚙️ Supported Runners
 
 You can perform the action on Linux, macOS, and Windows runners.

@@ -23,7 +23,7 @@ export class MacOsInstaller extends CliInstaller implements Installer {
 	/** Downloads, verifies, and installs the CLI for the configured version. */
 	public async installCli(): Promise<void> {
 		const urlBuilder = cliUrlBuilder[this.platform];
-		await this.install(urlBuilder(this.version));
+		await this.install(urlBuilder(this.version, this.arch));
 	}
 
 	// @actions/tool-cache package does not support .pkg files, so we need to handle the installation manually.

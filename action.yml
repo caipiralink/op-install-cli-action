@@ -8,6 +8,9 @@ inputs:
   version:
     description: Specify which 1Password CLI version to install. Defaults to "latest".
     default: "latest"
+  arch:
+    description: Override the CPU architecture for the CLI binary (e.g. "x64", "arm64"). Defaults to auto-detect.
+    required: false
 runs:
   using: "node24"
   main: "dist/index.js"
