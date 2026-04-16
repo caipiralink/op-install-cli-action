@@ -15,19 +15,17 @@ import { type Installer } from "./installer";
 
 const execFileAsync = promisify(execFile);
 
+/** Installs the 1Password CLI on macOS. */
 export class MacOsInstaller extends CliInstaller implements Installer {
 	private readonly platform: SupportedPlatform = "darwin"; // Node.js platform identifier for macOS
 
-	public constructor(version: string) {
-		super(version);
-	}
-
+	/** Downloads and installs the macOS CLI package. */
 	public async installCli(): Promise<void> {
 		const urlBuilder = cliUrlBuilder[this.platform];
-		await this.install(urlBuilder(this.version));
+		await this.install(urlBuilder(this.version, this.arch));
 	}
 
-	// @actions/tool-cache package does not support .pkg files, so we need to handle the installation manually
+	/** Handles .pkg extraction since @actions/tool-cache does not support .pkg files. */
 	public override async install(downloadUrl: string): Promise<void> {
 		console.info(`Downloading 1Password CLI from: ${downloadUrl}`);
 		const pkgPath = await tc.downloadTool(downloadUrl);

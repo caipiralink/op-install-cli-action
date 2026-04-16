@@ -19,7 +19,7 @@ export const archMap: Record<string, string> = {
 // Builds the download URL for the 1Password CLI based on the platform and version.
 export const cliUrlBuilder: Record<
 	SupportedPlatform,
-	(version: string, arch?: string) => string
+	(version: string, arch: string) => string
 > = {
 	linux: (version, arch) =>
 		`https://cache.agilebits.com/dist/1P/op2/pkg/${version}/op_linux_${arch}_${version}.zip`,
@@ -29,15 +29,17 @@ export const cliUrlBuilder: Record<
 		`https://cache.agilebits.com/dist/1P/op2/pkg/${version}/op_windows_${arch}_${version}.zip`,
 };
 
+/** Handles downloading and installing the 1Password CLI binary. */
 export class CliInstaller {
 	public readonly version: string;
 	public readonly arch: string;
 
-	public constructor(version: string) {
+	constructor(version: string, archOverride?: string) {
 		this.version = version;
-		this.arch = this.getArch();
+		this.arch = this.resolveArch(archOverride);
 	}
 
+	/** Downloads and extracts the CLI from the given URL, then adds it to PATH. */
 	public async install(url: string): Promise<void> {
 		console.info(`Downloading 1Password CLI from: ${url}`);
 		const downloadPath = await tc.downloadTool(url);
@@ -47,12 +49,19 @@ export class CliInstaller {
 		core.info("1Password CLI installed");
 	}
 
-	private getArch(): string {
-		const arch = archMap[os.arch()];
-		if (!arch) {
-			throw new Error("Unsupported architecture");
+	private resolveArch(archOverride?: string): string {
+		if (archOverride) {
+			const mapped = archMap[archOverride];
+			if (!mapped) {
+				throw new Error(`Unsupported architecture: ${archOverride}`);
+			}
+			return mapped;
 		}
 
+		const arch = archMap[os.arch()];
+		if (!arch) {
+			throw new Error(`Unsupported architecture: ${os.arch()}`);
+		}
 		return arch;
 	}
 }

@@ -8,16 +8,26 @@ export interface Installer {
 	installCli(): Promise<void>;
 }
 
-export const newCliInstaller = (version: string): Installer => {
+const installerFactory: Record<
+	string,
+	(new (version: string, archOverride?: string) => Installer) | undefined
+> = {
+	linux: LinuxInstaller,
+	darwin: MacOsInstaller,
+	win32: WindowsInstaller,
+};
+
+/** Creates a platform-specific CLI installer. */
+export const newCliInstaller = (
+	version: string,
+	archOverride?: string,
+): Installer => {
 	const platform = os.platform();
-	switch (platform) {
-		case "linux":
-			return new LinuxInstaller(version);
-		case "darwin":
-			return new MacOsInstaller(version);
-		case "win32":
-			return new WindowsInstaller(version);
-		default:
-			throw new Error(`Unsupported platform: ${platform}`);
+	const InstallerClass = installerFactory[platform];
+
+	if (!InstallerClass) {
+		throw new Error(`Unsupported platform: ${platform}`);
 	}
+
+	return new InstallerClass(version, archOverride);
 };
